@@ -41,7 +41,7 @@ err := row.Scan(&p.ID, &p.Name, &p.Price, &p.CreatedAt, &p.UpdatedAt)
 MySQL and MariaDB don't support composite types, requiring us to store the number and currency code in separate columns. A decimal column is recommended for storing the number.
 
 Example schema:
-```
+```sql
 CREATE TABLE `products` (
    `id` CHAR(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
    `name` VARCHAR(255) NOT NULL,
@@ -54,17 +54,17 @@ CREATE TABLE `products` (
 ```
 
 Example struct:
-```
-	type Product struct {
-		ID        string
-		Name      string
-		Price     currency.Amount
-		CreatedAt time.Time
-		UpdatedAt time.Time
-	}
+```go
+type Product struct {
+	ID        string
+	Name      string
+	Price     currency.Amount
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
 ```
 Example scan:
-```
+```go
 	var priceNumber, priceCurrency string
 	p := Product{}
 	row := tx.QueryRowContext(ctx, `SELECT id, name, price_number, price_currency, created_at, updated_at FROM products WHERE id = ?`, id)
@@ -78,7 +78,7 @@ Example scan:
 Many sites use [sqlx](https://github.com/jmoiron/sqlx) to marshal rows into structs without having to scan individual columns. This requires a different struct with separate fields for price number and currency.
 
 Example struct (sqlx):
-```
+```go
 type Product struct {
 	ID            string    `db:"id"`
 	Name          string    `db:"name"`
@@ -94,7 +94,15 @@ func (p Product) Price() (currency.Amount, error) {
 ```
 
 Example scan (sqlx):
-```
+```go
 p := Product{}
 err = db.GetContext(context.Background(), &p, `SELECT * FROM products WHERE id = ?`, id)
 ```
+
+### SQLite
+
+SQLite doesn't support composite types either, which means that we need to follow the MySQL examples.
+
+However, there is a catch: SQLite does not implement a true decimal type, the value is actually stored as a float. To maintain precision, we must store the price in its minor units (e.g. cents) using an integer.
+
+Therefore, the price_number column should be an INTEGER(8), mapped to an int64 on the Go side. Use `currency.NewAmountFromInt64()` to create an amount from an int64. Use `a.Int64()` to convert the amount to an int64 again.
