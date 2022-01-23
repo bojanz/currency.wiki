@@ -2,6 +2,8 @@
 
 Applications using the pgx driver can store amounts in a composite type, thanks to the driver.Valuer and sql.Scanner interfaces.
 
+Note that the number and currency_code columns can have any name, only their ordering matters.
+
 Example schema:
 ```sql
 CREATE TYPE price AS (
@@ -51,7 +53,33 @@ CREATE TABLE `products` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-Example struct (assuming a 1-1 mapping via sqlx):
+Example struct:
+```
+	type Product struct {
+		ID        string
+		Name      string
+		Price     currency.Amount
+		CreatedAt time.Time
+		UpdatedAt time.Time
+	}
+```
+Example scan:
+```
+	var priceNumber, priceCurrency string
+	p := Product{}
+	row := tx.QueryRowContext(ctx, `SELECT id, name, price_number, price_currency, created_at, updated_at FROM products WHERE id = ?`, id)
+	err := row.Scan(&p.ID, &p.Name, &priceNumber, &priceCurrency, &p.CreatedAt, &p.UpdatedAt)
+	if err != nil {
+		return err
+	} 
+	p.Price, _ = currency.NewAmount(priceNumber, priceCurrency)
+```
+
+### sqlx
+
+Many sites use [sqlx](https://github.com/jmoiron/sqlx) to marshal rows into structs without having to scan individual columns. This requires a different struct with separate fields for price number and currency.
+
+Example struct:
 ```
 type Product struct {
 	ID            string    `db:"id"`
@@ -72,5 +100,3 @@ Example scan:
 p := Product{}
 err = db.GetContext(context.Background(), &p, `SELECT * FROM products WHERE id = ?`, id)
 ```
-
-Alternatively one could scan each property separately, and then construct a currency.Amount manually before setting it on a struct like the one from the PostgreSQL example.
