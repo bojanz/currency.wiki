@@ -99,7 +99,7 @@ p := Product{}
 err = db.GetContext(context.Background(), &p, `SELECT * FROM products WHERE id = ?`, id)
 ```
 
-### SQLite
+## SQLite
 
 SQLite doesn't support composite types either, which means that we need to follow the MySQL examples.
 
