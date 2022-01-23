@@ -75,11 +75,9 @@ Example scan:
 	p.Price, _ = currency.NewAmount(priceNumber, priceCurrency)
 ```
 
-### sqlx
-
 Many sites use [sqlx](https://github.com/jmoiron/sqlx) to marshal rows into structs without having to scan individual columns. This requires a different struct with separate fields for price number and currency.
 
-Example struct:
+Example struct (sqlx):
 ```
 type Product struct {
 	ID            string    `db:"id"`
@@ -95,7 +93,7 @@ func (p Product) Price() (currency.Amount, error) {
 }
 ```
 
-Example scan:
+Example scan (sqlx):
 ```
 p := Product{}
 err = db.GetContext(context.Background(), &p, `SELECT * FROM products WHERE id = ?`, id)
