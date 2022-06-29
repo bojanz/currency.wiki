@@ -3,6 +3,7 @@
 Applications using the pgx driver can store amounts in a composite type, thanks to the driver.Valuer and sql.Scanner interfaces.
 
 Note that the number and currency_code columns can have any name, only their ordering matters.
+
 The currency_code is stored in a text column because PostgreSQL [recommends against](https://wiki.postgresql.org/wiki/Don't_Do_This#Don.27t_use_char.28n.29) using char(3).
 
 Example schema:
